@@ -1,0 +1,29 @@
+[project]
+name = "job-searcher"
+version = "0.1.0"
+description = "AI-powered job searcher and auto-apply platform"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["ASYNC240", "E501"]
+"alembic/versions/*" = ["E501"]
+"app/ai_engine/skill_extractor.py" = ["E501"]
+"app/job_sources/utils.py" = ["E501"]
+"app/ai_engine/jd_analyzer.py" = ["E501"]
+"app/apply_engine/answers.py" = ["E501"]
+"app/apply_engine/form_engine.py" = ["E501"]
+"app/apply_engine/runner.py" = ["E501"]
