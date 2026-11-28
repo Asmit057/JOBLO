@@ -17,6 +17,15 @@ import { Notify, pretty, UI } from '../core/ui';
   </div>
   @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
 
+  @if (setupLeft(); as left) {
+    <mat-card class="setup-banner"><mat-card-content>
+      <div class="sb-icon"><mat-icon>rocket_launch</mat-icon></div>
+      <div class="sb-text"><b>Finish setting up LOJOB</b>
+        <span>{{ left }} step{{ left === 1 ? '' : 's' }} left before LOJOB can apply for you.</span></div>
+      <a mat-flat-button color="primary" routerLink="/setup">Continue setup</a>
+    </mat-card-content></mat-card>
+  }
+
   @if (d(); as d) {
     <div class="stats">
       @for (s of statCards; track s.key) {
@@ -60,7 +69,12 @@ import { Notify, pretty, UI } from '../core/ui';
       </mat-card-content>
     </mat-card>
   </div>`,
-  styles: [`.today .mat-mdc-card-content { padding: 14px 18px !important; }`],
+  styles: [`.today .mat-mdc-card-content { padding: 14px 18px !important; }
+    .setup-banner { background: linear-gradient(120deg, #eef2ff, #f5f0ff) !important; border-color: #d9ddff !important; }
+    .setup-banner .mat-mdc-card-content { display: flex; align-items: center; gap: 16px; padding: 18px 20px !important; flex-wrap: wrap; }
+    .sb-icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+      background: linear-gradient(135deg, var(--mat-sys-primary), #7c4dff); }
+    .sb-text { flex: 1; display: grid; gap: 2px; min-width: 220px; } .sb-text span { color: var(--jb-muted); }`],
 })
 export class DashboardComponent implements OnInit {
   private api = inject(ApiService);
@@ -71,6 +85,7 @@ export class DashboardComponent implements OnInit {
   schedule = signal<any[]>([]);
   settings = signal<any>(null);
   busy = signal(false);
+  setupLeft = signal(0);
   statCards = [
     { key: 'total_jobs_discovered', icon: 'travel_explore', tone: 'primary', label: 'Jobs discovered' },
     { key: 'jobs_matching_preferences', icon: 'tune', tone: 'info', label: 'Match your preferences' },
@@ -85,7 +100,11 @@ export class DashboardComponent implements OnInit {
   ngOnInit(): void { this.load(); }
   load(): void {
     this.api.get('/dashboard').subscribe(r => this.d.set(r));
-    this.api.get('/settings/readiness').subscribe(r => this.readiness.set(r));
+    this.api.get('/settings/readiness').subscribe(r => {
+      this.readiness.set(r);
+      const need = new Set(r.checks.filter((c: any) => c.level !== 'ok' && c.level !== 'info').map((c: any) => c.key));
+      this.setupLeft.set(['resume', 'profile_verified', 'desired_titles', 'answer_bank'].filter(k => need.has(k)).length);
+    });
     this.api.get('/automation/schedule').subscribe(r => this.schedule.set(r));
     this.api.get('/settings').subscribe(r => this.settings.set(r));
   }

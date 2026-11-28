@@ -77,17 +77,17 @@ export class LoginComponent {
   email = ''; password = ''; fullName = '';
   busy = signal(false);
 
-  login(): void {
+  login(after = '/dashboard'): void {
     this.busy.set(true);
     this.auth.login(this.email, this.password).subscribe({
-      next: () => this.router.navigateByUrl('/dashboard'),
+      next: () => this.router.navigateByUrl(after),
       error: e => { this.notify.err(e); this.busy.set(false); },
     });
   }
   register(): void {
     this.busy.set(true);
     this.auth.register(this.email, this.password, this.fullName).subscribe({
-      next: () => this.login(),
+      next: () => this.login('/setup'),
       error: e => { this.notify.err(e); this.busy.set(false); },
     });
   }

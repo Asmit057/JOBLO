@@ -194,7 +194,7 @@ async def readiness(db: AsyncSession, user_id: uuid.UUID) -> dict[str, Any]:
     add("profile_verified", "blocker", ctx.profile_verified,
         "Profile verified" if ctx.profile_verified else "Verify your profile: automation only uses verified data")
     add("resume", "blocker", ctx.has_primary_resume,
-        "Primary resume uploaded" if ctx.has_primary_resume else "Upload a resume (POST /resumes)")
+        "Primary resume uploaded" if ctx.has_primary_resume else "Upload your resume (Setup wizard or Resumes page)")
     add("desired_titles", "warning", bool(prefs and prefs.desired_titles),
         "Desired titles set" if prefs and prefs.desired_titles else
         "Set desired job titles: they drive search feeds and role matching")

@@ -9,6 +9,7 @@ export const routes: Routes = [
     path: '', component: ShellComponent, canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'dashboard' },
+      { path: 'setup', loadComponent: () => import('./pages/setup.component').then(m => m.SetupComponent) },
       { path: 'dashboard', loadComponent: () => import('./pages/dashboard.component').then(m => m.DashboardComponent) },
       { path: 'jobs', loadComponent: () => import('./pages/jobs.component').then(m => m.JobsComponent) },
       { path: 'jobs/:id', loadComponent: () => import('./pages/job-detail.component').then(m => m.JobDetailComponent) },

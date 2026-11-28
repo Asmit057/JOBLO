@@ -89,6 +89,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   groups: { title: string; items: NavItem[] }[] = [
     { title: 'Overview', items: [
+      { path: '/setup', icon: 'rocket_launch', label: 'Setup wizard' },
       { path: '/dashboard', icon: 'space_dashboard', label: 'Dashboard' },
       { path: '/jobs', icon: 'work_outline', label: 'Jobs' },
       { path: '/applications', icon: 'send', label: 'Applications' },
@@ -127,6 +128,6 @@ export class ShellComponent implements OnInit, OnDestroy {
   private updateTitle(): void {
     const url = this.router.url.split('?')[0];
     const item = this.groups.flatMap(g => g.items).find(i => url === i.path || url.startsWith(i.path + '/'));
-    this.title.set(url.startsWith('/jobs/') ? 'Job details' : item?.label ?? '');
+    this.title.set(url.startsWith('/jobs/') ? 'Job details' : url === '/setup' ? 'Set up LOJOB' : item?.label ?? '');
   }
 }
