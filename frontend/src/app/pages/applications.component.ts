@@ -7,7 +7,7 @@ import { Notify, pretty, STATUS_COLORS, UI } from '../core/ui';
   standalone: true,
   imports: [UI],
   template: `
-  <div class="page-head"><h1>Applications</h1>
+  <div class="page-head"><div><h1>Applications</h1><p class="page-sub">Every application, its status and the evidence behind it.</p></div>
     <div class="actions">
       <button mat-stroked-button (click)="scanInbox()"><mat-icon>mark_email_read</mat-icon> Check inbox for replies</button>
       <button mat-flat-button color="primary" (click)="run()" [disabled]="busy()"><mat-icon>play_arrow</mat-icon> Run auto-apply now</button>

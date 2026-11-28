@@ -8,7 +8,7 @@ import { Notify, pretty, UI } from '../core/ui';
   imports: [UI],
   template: `
   <div class="page-head">
-    <h1>Dashboard</h1>
+    <div><h1>Dashboard</h1><p class="page-sub">Your job search at a glance, and what automation is doing for you.</p></div>
     <div class="actions">
       <button mat-stroked-button (click)="discover()" [disabled]="busy()"><mat-icon>travel_explore</mat-icon> Find jobs now</button>
       <button mat-flat-button color="primary" (click)="runApply()" [disabled]="busy()"><mat-icon>play_arrow</mat-icon>
@@ -20,18 +20,24 @@ import { Notify, pretty, UI } from '../core/ui';
   @if (d(); as d) {
     <div class="stats">
       @for (s of statCards; track s.key) {
-        <mat-card class="stat"><div class="num">{{ d[s.key] ?? 0 }}</div><div class="label">{{ s.label }}</div></mat-card>
+        <mat-card class="stat"><div class="stat-icon tone-{{ s.tone }}"><mat-icon>{{ s.icon }}</mat-icon></div>
+          <div><div class="num">{{ d[s.key] ?? 0 }}</div><div class="label">{{ s.label }}</div></div></mat-card>
       }
     </div>
     @if (d.today) {
-      <p class="muted">Today: {{ d.today.submitted_today }} submitted, {{ d.today.remaining }} left
-        (limit {{ d.today.daily_limit ?? ('off, ceiling ' + d.today.hard_cap) }}).</p>
+      <mat-card class="today"><mat-card-content class="inline">
+        <mat-icon class="muted">today</mat-icon>
+        <span><b>Today:</b> {{ d.today.submitted_today }} submitted, {{ d.today.remaining }} left
+          (limit {{ d.today.daily_limit ?? ('off, ceiling ' + d.today.hard_cap) }})</span>
+        @if (settings()?.dry_run_mode) { <span class="pill warn">Dry-run mode</span> }
+      </mat-card-content></mat-card>
     }
   }
 
   <div class="grid2">
     <mat-card>
-      <mat-card-header><mat-card-title>Ready for auto-apply?</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title>Ready for auto-apply?</mat-card-title>
+        <mat-card-subtitle>Fix the red items first: nothing is applied until they're done</mat-card-subtitle></mat-card-header>
       <mat-card-content>
         @for (c of readiness()?.checks ?? []; track c.key) {
           <div class="check {{ c.level }}"><mat-icon>{{ icon(c.level) }}</mat-icon><span>{{ c.message }}</span></div>
@@ -39,7 +45,8 @@ import { Notify, pretty, UI } from '../core/ui';
       </mat-card-content>
     </mat-card>
     <mat-card>
-      <mat-card-header><mat-card-title>Background automation</mat-card-title></mat-card-header>
+      <mat-card-header><mat-card-title>Background automation</mat-card-title>
+        <mat-card-subtitle>Runs by itself while the app is running</mat-card-subtitle></mat-card-header>
       <mat-card-content>
         <table class="simple">
           @for (t of schedule(); track t.task) {
@@ -53,6 +60,7 @@ import { Notify, pretty, UI } from '../core/ui';
       </mat-card-content>
     </mat-card>
   </div>`,
+  styles: [`.today .mat-mdc-card-content { padding: 14px 18px !important; }`],
 })
 export class DashboardComponent implements OnInit {
   private api = inject(ApiService);
@@ -64,14 +72,14 @@ export class DashboardComponent implements OnInit {
   settings = signal<any>(null);
   busy = signal(false);
   statCards = [
-    { key: 'total_jobs_discovered', label: 'Jobs discovered' },
-    { key: 'jobs_matching_preferences', label: 'Match your preferences' },
-    { key: 'jobs_above_threshold', label: 'Above your threshold' },
-    { key: 'applications_submitted', label: 'Applications submitted' },
-    { key: 'pending_applications', label: 'Pending' },
-    { key: 'application_failures', label: 'Failures' },
-    { key: 'interviews', label: 'Interviews' },
-    { key: 'offers', label: 'Offers' },
+    { key: 'total_jobs_discovered', icon: 'travel_explore', tone: 'primary', label: 'Jobs discovered' },
+    { key: 'jobs_matching_preferences', icon: 'tune', tone: 'info', label: 'Match your preferences' },
+    { key: 'jobs_above_threshold', icon: 'trending_up', tone: 'good', label: 'Above your threshold' },
+    { key: 'applications_submitted', icon: 'send', tone: 'good', label: 'Applications submitted' },
+    { key: 'pending_applications', icon: 'hourglass_top', tone: 'warn', label: 'Pending' },
+    { key: 'application_failures', icon: 'error_outline', tone: 'bad', label: 'Failures' },
+    { key: 'interviews', icon: 'event_available', tone: 'info', label: 'Interviews' },
+    { key: 'offers', icon: 'workspace_premium', tone: 'good', label: 'Offers' },
   ];
 
   ngOnInit(): void { this.load(); }

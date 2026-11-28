@@ -8,7 +8,7 @@ import { Notify, pretty, UI } from '../core/ui';
   standalone: true,
   imports: [UI, RouterLink],
   template: `
-  <div class="page-head"><h1>Jobs</h1>
+  <div class="page-head"><div><h1>Jobs</h1><p class="page-sub">Jobs found for you from every source, best matches first.</p></div>
     <div class="actions"><button mat-flat-button color="primary" (click)="discover()" [disabled]="busy()"><mat-icon>travel_explore</mat-icon> Find jobs now</button></div>
   </div>
   @if (busy()) { <mat-progress-bar mode="indeterminate" /> }

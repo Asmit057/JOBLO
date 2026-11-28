@@ -7,7 +7,7 @@ import { Notify, pretty, UI } from '../core/ui';
   standalone: true,
   imports: [UI],
   template: `
-  <div class="page-head"><h1>Resumes</h1>
+  <div class="page-head"><div><h1>Resumes</h1><p class="page-sub">Upload your resume, extract your details and choose which file is sent.</p></div>
     <div class="actions">
       <input #file type="file" accept=".pdf,.docx" hidden (change)="upload(file)">
       <button mat-flat-button color="primary" (click)="file.click()"><mat-icon>upload</mat-icon> Upload resume (PDF/DOCX)</button>

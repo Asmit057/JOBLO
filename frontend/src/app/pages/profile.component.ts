@@ -10,7 +10,7 @@ type Section = 'skills' | 'experience' | 'education' | 'projects' | 'certificati
   standalone: true,
   imports: [UI],
   template: `
-  <div class="page-head"><h1>Candidate profile</h1>
+  <div class="page-head"><div><h1>Candidate profile</h1><p class="page-sub">Your verified details. Automation only ever uses what you have verified.</p></div>
     @if (status(); as s) {
       <div class="actions">
         <span class="pill {{ s.is_verified ? 'good' : 'warn' }}">{{ s.is_verified ? 'Verified' : 'Not verified' }}</span>

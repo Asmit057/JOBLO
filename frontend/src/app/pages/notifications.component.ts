@@ -7,7 +7,7 @@ import { Notify, pretty, UI } from '../core/ui';
   standalone: true,
   imports: [UI],
   template: `
-  <div class="page-head"><h1>Notifications</h1>
+  <div class="page-head"><div><h1>Notifications</h1><p class="page-sub">Matches, applications, replies and anything waiting on you.</p></div>
     <div class="actions">
       <mat-slide-toggle [(ngModel)]="unreadOnly" (change)="load()" name="uo">Unread only</mat-slide-toggle>
       <button mat-stroked-button (click)="summary()">Daily summary now</button>

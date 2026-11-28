@@ -7,7 +7,7 @@ import { Notify, pretty, UI } from '../core/ui';
   standalone: true,
   imports: [UI],
   template: `
-  <div class="page-head"><h1>Answer Bank</h1>
+  <div class="page-head"><div><h1>Answer Bank</h1><p class="page-sub">Verified answers to screening questions. Forms are filled only from here and your verified profile.</p></div>
     <div class="actions"><button mat-stroked-button (click)="suggest()"><mat-icon>auto_fix_high</mat-icon> Draft answers from my profile</button></div>
   </div>
   <p class="muted">Auto-apply fills screening questions only from verified answers here (or your verified profile).
