@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** Thin wrapper over the JOBLO REST API (/api/v1). */
+/** Thin wrapper over the LOJOB REST API (/api/v1). */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
   private http = inject(HttpClient);

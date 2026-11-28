@@ -10,7 +10,7 @@ import { Notify, pretty, UI } from '../core/ui';
   template: `
   <div class="page-head">
     <div><h1>Job preferences</h1>
-      <p class="page-sub">Tell JOBLO what to look for. These drive job search and the match score.</p></div>
+      <p class="page-sub">Tell LOJOB what to look for. These drive job search and the match score.</p></div>
     <button mat-flat-button color="primary" (click)="save()" [disabled]="saving() || !loaded()"><mat-icon>save</mat-icon> Save preferences</button>
   </div>
 

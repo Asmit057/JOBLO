@@ -86,7 +86,7 @@ async def dispatch(user: CurrentUser, db: DBSession) -> dict[str, Any]:
 @router.post("/test-email", summary="Send yourself a test notification email")
 async def test_email(user: CurrentUser, db: DBSession) -> dict[str, Any]:
     await service.notify(db, user.id, NotificationType.STATUS_UPDATE, "Test notification",
-                         "If you can read this, JOBLO email notifications work.",
+                         "If you can read this, LOJOB email notifications work.",
                          dedup_key=f"test:{uuid.uuid4().hex}")
     await db.commit()
     result = await service.dispatch_email(db, user.id)

@@ -112,9 +112,9 @@ async def test_s3_storage_encrypts_before_upload() -> None:
             self.objects.pop(f"{Bucket}/{Key}", None)
 
     fake = FakeS3()
-    store = S3EncryptedStorage("bucket", "joblo/", client=fake)
+    store = S3EncryptedStorage("bucket", "lojob/", client=fake)
     await store.save("u1/resumes/a.pdf", PDF_BYTES)
-    stored = fake.objects["bucket/joblo/u1/resumes/a.pdf"]
+    stored = fake.objects["bucket/lojob/u1/resumes/a.pdf"]
     assert PDF_BYTES not in stored
     assert await store.load("u1/resumes/a.pdf") == PDF_BYTES
     await store.delete("u1/resumes/a.pdf")

@@ -2,7 +2,7 @@
 # Only DB + Redis (dev):  docker compose up -d db redis       (then run the API from .venv)
 x-app: &app
   build: .
-  image: joblo:latest
+  image: lojob:latest
   env_file: .env
   environment: &app-env
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-jobsearcher}:${POSTGRES_PASSWORD:-change-me-local-only}@db:5432/${POSTGRES_DB:-jobsearcher}

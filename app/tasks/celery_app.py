@@ -17,10 +17,10 @@ from celery.signals import after_setup_logger
 from app.core.config import get_settings
 
 settings = get_settings()
-celery = Celery("joblo", broker=settings.REDIS_URL, backend=settings.REDIS_URL)
+celery = Celery("lojob", broker=settings.REDIS_URL, backend=settings.REDIS_URL)
 celery.conf.update(
     task_acks_late=True, worker_prefetch_multiplier=1, task_time_limit=60 * 60, timezone="UTC",
-    beat_schedule={"scheduler-tick": {"task": "joblo.tick", "schedule": 60.0, "options": {"expires": 55}}},
+    beat_schedule={"scheduler-tick": {"task": "lojob.tick", "schedule": 60.0, "options": {"expires": 55}}},
 )
 
 
@@ -50,14 +50,14 @@ def run_async[T](work: Callable[..., Awaitable[T]]) -> T:
     return asyncio.run(_main())
 
 
-@celery.task(name="joblo.tick")
+@celery.task(name="lojob.tick")
 def tick_task() -> int:
     import redis
 
     from app.scheduler.service import tick
 
     client = redis.Redis.from_url(settings.REDIS_URL)
-    lock = client.lock("joblo:scheduler-tick", timeout=60 * 60, blocking=False)
+    lock = client.lock("lojob:scheduler-tick", timeout=60 * 60, blocking=False)
     if not lock.acquire(blocking=False):
         return 0  # previous tick still running
     try:
@@ -69,7 +69,7 @@ def tick_task() -> int:
             pass
 
 
-@celery.task(name="joblo.run_user_task")
+@celery.task(name="lojob.run_user_task")
 def run_user_task(user_id: str, task: str) -> dict:
     import uuid
 

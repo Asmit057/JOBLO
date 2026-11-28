@@ -12,12 +12,12 @@ jobs:
       postgres:
         image: pgvector/pgvector:pg16
         env:
-          POSTGRES_USER: joblo
-          POSTGRES_PASSWORD: joblo
-          POSTGRES_DB: joblo_test
+          POSTGRES_USER: lojob
+          POSTGRES_PASSWORD: lojob
+          POSTGRES_DB: lojob_test
         ports: ["5432:5432"]
         options: >-
-          --health-cmd "pg_isready -U joblo" --health-interval 5s --health-timeout 5s --health-retries 10
+          --health-cmd "pg_isready -U lojob" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -33,7 +33,7 @@ jobs:
       - name: Tests (PostgreSQL)
         run: pytest -q
         env:
-          TEST_DATABASE_URL: postgresql+asyncpg://joblo:joblo@localhost:5432/joblo_test
+          TEST_DATABASE_URL: postgresql+asyncpg://lojob:lojob@localhost:5432/lojob_test
 
   frontend:
     runs-on: ubuntu-latest

@@ -14,7 +14,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    APP_NAME: str = "AI Job Searcher"
+    APP_NAME: str = "LOJOB"
     APP_ENV: str = "development"
     LOG_FORMAT: str = Field(default="text", pattern="^(text|json)$")
     DEBUG: bool = False
@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     # S3 (production): files are encrypted with FIELD_ENCRYPTION_KEY *before* upload; credentials come from the
     # usual AWS chain (IAM role on ECS/EC2, or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY).
     S3_BUCKET: str | None = None
-    S3_PREFIX: str = "joblo/"
+    S3_PREFIX: str = "lojob/"
     S3_REGION: str | None = None
     S3_ENDPOINT_URL: str | None = None
     MAX_RESUME_SIZE_MB: int = Field(default=5, ge=1, le=50)
@@ -61,7 +61,7 @@ class Settings(BaseSettings):
     ADZUNA_APP_KEY: str | None = None
     ADZUNA_COUNTRY: str = "in"
     JOOBLE_API_KEY: str | None = None
-    CONNECTOR_USER_AGENT: str = "JobSearcherBot/0.1 (personal job search tool; respects robots.txt)"
+    CONNECTOR_USER_AGENT: str = "LOJOBBot/0.1 (personal job search tool; respects robots.txt)"
     CONNECTOR_TIMEOUT_SECONDS: float = Field(default=20, gt=0)
     CONNECTOR_RUN_TIMEOUT_SECONDS: float = Field(default=300, gt=0)
     CONNECTOR_MAX_RETRIES: int = Field(default=3, ge=0, le=6)

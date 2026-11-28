@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "JOBLO - complete API",
+    "name": "LOJOB - complete API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
     "description": "Run top to bottom. Login stores tokens; create requests store ids for later requests."
   },

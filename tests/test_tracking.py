@@ -43,7 +43,7 @@ async def test_runner_events_notify_and_email_once(client: AsyncClient, auth_hea
     # One grouped email per batch, to the account owner only.
     assert len(mailbox) >= 1 and all(to == "asha@example.com" for to, _, _ in mailbox)
     last_to, subject, body = mailbox[-1]
-    assert subject.startswith("JOBLO:") and "Answer needed" in body and "Applied:" in body
+    assert subject.startswith("LOJOB:") and "Answer needed" in body and "Applied:" in body
     assert (await client.post(f"{API}/notifications/dispatch", headers=auth_headers)).json()["status"] == \
         "NOTHING_TO_SEND"
 

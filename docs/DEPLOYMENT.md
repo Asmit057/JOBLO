@@ -1,6 +1,6 @@
-# Deploying JOBLO
+# Deploying LOJOB
 
-There are three ways to run JOBLO. Pick the one that fits.
+There are three ways to run LOJOB. Pick the one that fits.
 
 | Mode | Best for | Background automation | Assisted browser window |
 |---|---|---|---|

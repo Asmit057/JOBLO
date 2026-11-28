@@ -7,7 +7,7 @@ import { csv, fromCsv, Notify, pretty, STATUS_COLORS, UI } from '../core/ui';
   standalone: true,
   imports: [UI],
   template: `
-  <div class="page-head"><div><h1>Auto-apply settings</h1><p class="page-sub">Control how, when and how often JOBLO applies for you.</p></div>
+  <div class="page-head"><div><h1>Auto-apply settings</h1><p class="page-sub">Control how, when and how often LOJOB applies for you.</p></div>
     @if (s(); as v) {
       <div class="actions">
         @if (v.automation_paused) { <button mat-flat-button color="primary" (click)="pause(false)"><mat-icon>play_arrow</mat-icon> Resume automation</button> }

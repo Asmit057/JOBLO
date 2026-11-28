@@ -1,6 +1,6 @@
-# JOBLO: AI Job Searcher & Auto-Apply Platform
+# LOJOB: AI Job Searcher & Auto-Apply Platform
 
-JOBLO finds jobs that fit your **verified** profile (India + remote: US, UK, Germany, France), scores each one
+LOJOB finds jobs that fit your **verified** profile (India + remote: US, UK, Germany, France), scores each one
 transparently, and applies automatically wherever that's permitted, using your original resume or a tailored one
 built only from verified facts. It then tracks every application and notifies you. A background scheduler runs the
 whole loop. An Angular dashboard at **http://localhost:8000** covers everything.

@@ -24,7 +24,7 @@ interface NavItem { path: string; icon: string; label: string; }
     <mat-sidenav #drawer [mode]="small() ? 'over' : 'side'" [opened]="!small()" class="nav">
       <a class="brand" routerLink="/dashboard">
         <span class="logo"><mat-icon>bolt</mat-icon></span>
-        <span><span class="name">JOBLO</span><span class="tag">Auto-apply copilot</span></span>
+        <span><span class="name">LOJOB</span><span class="tag">Auto-apply copilot</span></span>
       </a>
       <nav>
         @for (g of groups; track g.title) {

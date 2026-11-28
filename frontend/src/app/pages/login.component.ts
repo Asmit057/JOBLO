@@ -10,9 +10,9 @@ import { Notify, UI } from '../core/ui';
   template: `
   <div class="wrap">
     <section class="hero">
-      <div class="brand"><span class="logo"><mat-icon>bolt</mat-icon></span> JOBLO</div>
+      <div class="brand"><span class="logo"><mat-icon>bolt</mat-icon></span> LOJOB</div>
       <h2>Your job search, on autopilot.</h2>
-      <p>JOBLO finds jobs that fit your verified profile across India and remote, scores every one transparently,
+      <p>LOJOB finds jobs that fit your verified profile across India and remote, scores every one transparently,
         and applies for you wherever that's allowed.</p>
       <ul>
         <li><mat-icon>travel_explore</mat-icon> 14 job sources, searched in the background</li>

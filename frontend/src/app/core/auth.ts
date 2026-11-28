@@ -4,7 +4,8 @@ import { CanActivateFn, Router } from '@angular/router';
 import { catchError, tap, throwError } from 'rxjs';
 import { ApiService } from './api.service';
 
-const KEY = 'joblo.tokens';
+const KEY = 'lojob.tokens';
+const OLD_KEY = 'joblo.tokens'; // before the rename: read once so nobody is signed out
 
 interface Tokens { access_token: string; refresh_token: string; }
 
@@ -15,7 +16,7 @@ export class AuthService {
   readonly loggedIn = signal<boolean>(!!this.tokens());
 
   tokens(): Tokens | null {
-    try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; }
+    try { return JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(OLD_KEY) || 'null'); } catch { return null; }
   }
   accessToken(): string | null { return this.tokens()?.access_token ?? null; }
 
@@ -27,6 +28,7 @@ export class AuthService {
   }
   logout(): void {
     localStorage.removeItem(KEY);
+    localStorage.removeItem(OLD_KEY);
     this.loggedIn.set(false);
     this.router.navigateByUrl('/login');
   }

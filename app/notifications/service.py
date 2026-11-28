@@ -123,9 +123,9 @@ async def dispatch_email(db: AsyncSession, user_id: uuid.UUID) -> dict[str, Any]
 
     user = await db.get(User, user_id)
     assert user is not None
-    subject = (f"JOBLO: {to_send[0].title}" if len(to_send) == 1 else f"JOBLO: {len(to_send)} updates")
+    subject = (f"LOJOB: {to_send[0].title}" if len(to_send) == 1 else f"LOJOB: {len(to_send)} updates")
     body = "\n\n".join(f"[{n.type.replace('_', ' ').title()}] {n.title}\n{n.body}" for n in to_send)
-    body += "\n\n--\nYou receive this because notifications are on in your JOBLO settings."
+    body += "\n\n--\nYou receive this because notifications are on in your LOJOB settings."
     try:
         await asyncio.to_thread(mailer, user.email, subject, body)
     except Exception as exc:  # noqa: BLE001
