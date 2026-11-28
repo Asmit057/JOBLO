@@ -75,7 +75,8 @@ async def _detail(db: AsyncSession, app: Application) -> ApplicationDetail:
     data = ApplicationOut.model_validate(app).model_dump()
     return ApplicationDetail(
         **data, apply_url=app.apply_url, resume_id=app.resume_id, resume_sha256=app.resume_sha256,
-        resume_note=app.resume_note, decision=app.decision, answers=app.answers,
+        resume_note=app.resume_note, generated_resume_id=app.generated_resume_id, decision=app.decision,
+        answers=app.answers,
         pending_questions=app.pending_questions,
         confirmation_text=app.confirmation_text, has_evidence=app.evidence_key is not None,
         status_changed_at=app.status_changed_at, interview_at=app.interview_at, notes=app.notes,

@@ -66,6 +66,8 @@ class Application(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     resume_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("resumes.id", ondelete="SET NULL"))
     resume_sha256: Mapped[str | None] = mapped_column(String(64))
     resume_note: Mapped[str | None] = mapped_column(String(500))
+    generated_resume_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("generated_resumes.id", ondelete="SET NULL"))
 
     decision: Mapped[dict[str, Any]] = mapped_column(JSONType, default=dict, nullable=False)
     answers: Mapped[list[dict[str, Any]] | None] = mapped_column(EncryptedJSON())       # what was filled in (PII)

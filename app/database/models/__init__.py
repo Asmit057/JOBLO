@@ -3,6 +3,7 @@
 from app.database.models.answer_bank import AnswerBankEntry
 from app.database.models.applications import Application, ApplicationLog
 from app.database.models.audit import AuditLog
+from app.database.models.generated_resume import GeneratedResume
 from app.database.models.jobs import (
     DiscoveryRun,
     EmailIntegration,
@@ -23,6 +24,7 @@ from app.database.models.profile import (
     Project,
 )
 from app.database.models.resume import Resume
+from app.database.models.scheduler import SchedulerState
 from app.database.models.settings import DailyApplicationCounter, JobPreference, UserJobSettings
 from app.database.models.user import User
 
@@ -39,6 +41,7 @@ __all__ = [
     "Education",
     "EmailIntegration",
     "Experience",
+    "GeneratedResume",
     "Job",
     "JobMatch",
     "JobPreference",
@@ -48,6 +51,7 @@ __all__ = [
     "NotificationType",
     "Project",
     "Resume",
+    "SchedulerState",
     "TrackedCompany",
     "User",
     "UserJobSettings",

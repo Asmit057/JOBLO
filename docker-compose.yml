@@ -1,3 +1,24 @@
+# Full stack:            docker compose up -d --build        -> http://localhost:8000
+# Only DB + Redis (dev):  docker compose up -d db redis       (then run the API from .venv)
+x-app: &app
+  build: .
+  image: joblo:latest
+  env_file: .env
+  environment: &app-env
+    DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-jobsearcher}:${POSTGRES_PASSWORD:-change-me-local-only}@db:5432/${POSTGRES_DB:-jobsearcher}
+    REDIS_URL: redis://redis:6379/0
+    RATE_LIMIT_STORAGE_URI: redis://redis:6379/1
+    STORAGE_DIR: /app/storage
+    SCHEDULER_MODE: celery              # beat + worker run the background automation
+    APPLY_ALLOW_ASSISTED_BROWSER: "false"  # no screen inside containers: use the apply-yourself kit instead
+    APP_ENV: ${APP_ENV:-production}
+  volumes:
+    - app_storage:/app/storage
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_healthy }
+  restart: unless-stopped
+
 services:
   db:
     image: pgvector/pgvector:pg16
@@ -14,6 +35,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    restart: unless-stopped
 
   redis:
     image: redis:7-alpine
@@ -24,25 +46,29 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
 
   api:
-    build: .
-    env_file: .env
-    environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-jobsearcher}:${POSTGRES_PASSWORD:-change-me-local-only}@db:5432/${POSTGRES_DB:-jobsearcher}
-      REDIS_URL: redis://redis:6379/0
-      RATE_LIMIT_STORAGE_URI: redis://redis:6379/1
-      STORAGE_DIR: /app/storage
+    <<: *app
     ports:
       - "8000:8000"
-    volumes:
-      - resume_storage:/app/storage
+
+  worker:
+    <<: *app
+    command: ["celery", "-A", "app.tasks.celery_app", "worker", "-l", "info", "--concurrency", "1"]
     depends_on:
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
+      api: { condition: service_healthy }   # the API applies migrations first
+    healthcheck:
+      disable: true
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "app.tasks.celery_app", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      disable: true
 
 volumes:
   pgdata:
-  resume_storage:
+  app_storage:

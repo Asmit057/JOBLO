@@ -89,3 +89,37 @@ async def test_primary_switching_replace_and_delete(client: AsyncClient, auth_he
     assert (await client.delete(f"{API}/resumes/{a['id']}", headers=auth_headers)).status_code == 204
     remaining = (await client.get(f"{API}/resumes", headers=auth_headers)).json()
     assert [r["id"] for r in remaining] == [b["id"]] and remaining[0]["is_primary"] is True
+
+
+async def test_s3_storage_encrypts_before_upload() -> None:
+    """S3 backend with a fake client: objects are encrypted client-side and decrypted on load."""
+    import io
+
+    from app.resumes.storage import S3EncryptedStorage
+
+    class FakeS3:
+        def __init__(self) -> None:
+            self.objects: dict[str, bytes] = {}
+
+        def put_object(self, Bucket, Key, Body, **kw):  # noqa: ANN001, N803
+            assert kw.get("ServerSideEncryption") == "AES256"
+            self.objects[f"{Bucket}/{Key}"] = Body
+
+        def get_object(self, Bucket, Key):  # noqa: ANN001, N803
+            return {"Body": io.BytesIO(self.objects[f"{Bucket}/{Key}"])}
+
+        def delete_object(self, Bucket, Key):  # noqa: ANN001, N803
+            self.objects.pop(f"{Bucket}/{Key}", None)
+
+    fake = FakeS3()
+    store = S3EncryptedStorage("bucket", "joblo/", client=fake)
+    await store.save("u1/resumes/a.pdf", PDF_BYTES)
+    stored = fake.objects["bucket/joblo/u1/resumes/a.pdf"]
+    assert PDF_BYTES not in stored
+    assert await store.load("u1/resumes/a.pdf") == PDF_BYTES
+    await store.delete("u1/resumes/a.pdf")
+    assert fake.objects == {}
+    import pytest
+
+    with pytest.raises(ValueError):
+        await store.save("../escape", b"x")

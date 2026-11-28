@@ -16,6 +16,7 @@ class Settings(BaseSettings):
 
     APP_NAME: str = "AI Job Searcher"
     APP_ENV: str = "development"
+    LOG_FORMAT: str = Field(default="text", pattern="^(text|json)$")
     DEBUG: bool = False
     API_V1_PREFIX: str = "/api/v1"
 
@@ -36,7 +37,14 @@ class Settings(BaseSettings):
     RATE_LIMIT_STORAGE_URI: str = "memory://"
     AUTH_RATE_LIMIT: str = "10/minute"
 
+    STORAGE_BACKEND: str = Field(default="local", pattern="^(local|s3)$")
     STORAGE_DIR: str = "./storage"
+    # S3 (production): files are encrypted with FIELD_ENCRYPTION_KEY *before* upload; credentials come from the
+    # usual AWS chain (IAM role on ECS/EC2, or AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY).
+    S3_BUCKET: str | None = None
+    S3_PREFIX: str = "joblo/"
+    S3_REGION: str | None = None
+    S3_ENDPOINT_URL: str | None = None
     MAX_RESUME_SIZE_MB: int = Field(default=5, ge=1, le=50)
 
     # AI provider (optional). Without a key, resume parsing falls back to local rule-based extraction.
@@ -80,6 +88,17 @@ class Settings(BaseSettings):
     NOTIFY_SMTP_USERNAME: str | None = None
     NOTIFY_SMTP_PASSWORD: str | None = None
     NOTIFY_FROM_ADDRESS: str | None = None
+
+    # Background automation. "inprocess": the API runs the scheduler itself (desktop); "celery": Celery beat +
+    # worker do it (Docker/production); "off": nothing runs automatically.
+    SCHEDULER_MODE: str = Field(default="inprocess", pattern="^(inprocess|celery|off)$")
+    SCHEDULER_TICK_SECONDS: float = Field(default=60, ge=5)
+    APPLY_RUN_INTERVAL_MINUTES: int = Field(default=60, ge=5)
+    INBOX_SCAN_INTERVAL_MINUTES: int = Field(default=360, ge=15)
+    DAILY_SUMMARY_HOUR: int = Field(default=8, ge=0, le=23)
+
+    # The built Angular dashboard, served by the API at "/" when present.
+    FRONTEND_DIST: str = "frontend/dist/frontend/browser"
 
     @field_validator("FIELD_ENCRYPTION_KEY")
     @classmethod

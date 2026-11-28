@@ -95,7 +95,7 @@ async def test_dry_run_by_default_then_live(client: AsyncClient, auth_headers: d
     # Going live requires switching the setting off deliberately.
     blocked = await client.post(f"{API}/applications/run", headers=auth_headers, params={"dry_run": "false"})
     assert blocked.status_code == 409
-    await go_live(client, auth_headers)
+    await go_live(client, auth_headers, resume_mode="SAME_RESUME")
     r = await run(client, auth_headers)
     assert r["dry_run"] is False and r["results"] == {"applied": 3}
     a = await apps(client, auth_headers)
@@ -105,7 +105,8 @@ async def test_dry_run_by_default_then_live(client: AsyncClient, auth_headers: d
 
     detail = (await client.get(f"{API}/applications/{backend['id']}", headers=auth_headers)).json()
     assert detail["confirmation_text"] == "Thank you for applying!" and detail["has_evidence"]
-    assert "tailoring isn't available yet" in detail["resume_note"]  # JOB_SPECIFIC mode falls back honestly
+    assert detail["resume_note"] == "Original resume, sent exactly as uploaded"
+    assert detail["generated_resume_id"] is None
     assert [log["event"] for log in detail["logs"]][:2] == ["status.ready_to_apply", "resume.selected"]
     ev = await client.get(f"{API}/applications/{backend['id']}/evidence", headers=auth_headers)
     assert ev.status_code == 200 and ev.content == b"\x89PNGfake"
@@ -251,7 +252,9 @@ async def test_email_apply(client: AsyncClient, auth_headers: dict[str, str], fa
     assert access.host == "smtp.example.com" and draft.to == "hiring@gitlab.example"
     msg = message_from_bytes(build_message(draft).as_bytes())
     attachment = next(p for p in msg.walk() if p.get_filename())
-    assert attachment.get_payload(decode=True) == PDF_BYTES
+    # Default JOB_SPECIFIC mode: the tailored PDF (built from verified facts) is attached.
+    assert attachment.get_filename() == "Asha Rao - GitLab.pdf"
+    assert attachment.get_payload(decode=True).startswith(b"%PDF-1.4\n%tailored")
     assert "Asha Rao" in draft.body and "Python" in draft.body
 
 
@@ -307,3 +310,17 @@ async def test_assisted_browser_flow(client: AsyncClient, auth_headers: dict[str
                                   headers=auth_headers)).status_code == 409
     finally:
         app.dependency_overrides.pop(get_assist_executor, None)
+
+
+async def test_job_specific_mode_uses_tailored_resume(client: AsyncClient, auth_headers: dict[str, str], fakes) -> None:  # noqa: ANN001
+    form, _ = fakes
+    await ready_user(client, auth_headers)
+    await go_live(client, auth_headers)  # resume_mode defaults to JOB_SPECIFIC_RESUME
+    await run(client, auth_headers)
+    backend = (await apps(client, auth_headers))["Senior Backend Engineer"]
+    detail = (await client.get(f"{API}/applications/{backend['id']}", headers=auth_headers)).json()
+    assert detail["generated_resume_id"] and detail["resume_note"].startswith("Tailored resume")
+    uploaded = next(c["resume"] for c in form.calls if "/jobs/1" in c["url"])
+    assert uploaded.startswith(b"%PDF-1.4\n%tailored")
+    gen = (await client.get(f"{API}/resumes/generated", headers=auth_headers, params={"job_id": backend["job_id"]})).json()
+    assert len(gen) == 1 and gen[0]["application_id"] == backend["id"]

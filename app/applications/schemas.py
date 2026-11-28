@@ -45,6 +45,7 @@ class ApplicationDetail(ApplicationOut):
     resume_id: uuid.UUID | None
     resume_sha256: str | None
     resume_note: str | None
+    generated_resume_id: uuid.UUID | None = Field(default=None, description="Tailored resume used, if any")
     decision: dict[str, Any]
     answers: list[dict[str, Any]] | None = Field(
         description="Exactly what was filled in, and where each value came from")

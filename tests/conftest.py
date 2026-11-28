@@ -64,6 +64,19 @@ async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
     await engine.dispose()
 
 
+@pytest.fixture(autouse=True)
+def fast_pdf_renderer():
+    """Tailored resumes use a fake PDF renderer in tests (one dedicated test renders a real PDF)."""
+    from app.resumes import generated
+
+    async def fake(page_html: str) -> bytes:
+        return b"%PDF-1.4\n%tailored\n" + page_html.encode()[:200] + b"\n%%EOF\n"
+
+    generated.set_renderer_override(fake)
+    yield
+    generated.set_renderer_override(None)
+
+
 @pytest.fixture
 async def client(session_factory) -> AsyncIterator[AsyncClient]:  # noqa: ANN001
     async def _get_db() -> AsyncIterator[AsyncSession]:

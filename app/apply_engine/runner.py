@@ -42,6 +42,7 @@ from app.database.models.applications import (
 )
 from app.database.models.enums import ApplyChannel, MatchStatus, ResumeMode
 from app.notifications.service import dispatch_email, notify_application_status
+from app.resumes.generated import generate_for_job
 from app.resumes.storage import StorageBackend, get_storage
 
 log = logging.getLogger(__name__)
@@ -193,14 +194,27 @@ async def execute_one(db: AsyncSession, app: Application, *, dry_run: bool, stor
             return "failed"
         resume, resume_path, resume_bytes = resume_info
         app.resume_id, app.resume_sha256 = resume.id, resume.sha256
-        app.resume_note = ("Original resume, sent exactly as uploaded" if ctx.settings.resume_mode ==
-                           ResumeMode.SAME_RESUME else
-                           "Job-specific tailoring isn't available yet: your original resume was used unchanged")
-        add_log(db, app, "resume.selected", app.resume_note, details={"sha256": resume.sha256})
+        file_name, file_type = resume.original_filename, resume.content_type
+        app.generated_resume_id = None
+        if ctx.settings.resume_mode == ResumeMode.SAME_RESUME:
+            app.resume_note = "Original resume, sent exactly as uploaded"
+        else:
+            try:
+                tailored = await generate_for_job(db, storage, app.user_id, job, application_id=app.id)
+                resume_bytes = await storage.load(tailored.storage_key)
+                resume_path = Path(tmp) / tailored.filename
+                resume_path.write_bytes(resume_bytes)
+                file_name, file_type = tailored.filename, tailored.content_type
+                app.generated_resume_id, app.resume_sha256 = tailored.id, tailored.sha256
+                app.resume_note = ("Tailored resume (from your verified profile only): "
+                                   + "; ".join(tailored.changes[:3]))
+            except Exception as exc:  # noqa: BLE001 - tailoring is best-effort; the original always works
+                app.resume_note = f"Tailoring not possible ({exc}); your original resume was used unchanged"
+        add_log(db, app, "resume.selected", app.resume_note, details={"sha256": app.resume_sha256})
 
         if app.channel == ApplyChannel.EMAIL:
-            return await _execute_email(db, app, job, match, ctx.settings, resume, resume_bytes, dry_run=dry_run,
-                                        storage=storage, email_sender=email_sender)
+            return await _execute_email(db, app, job, match, ctx.settings, file_name, file_type, resume_bytes,
+                                        dry_run=dry_run, storage=storage, email_sender=email_sender)
 
         url = app.apply_url or app.original_url
         add_log(db, app, "browser.start", f"{'Dry run' if dry_run else 'Applying'} via {url}")
@@ -247,8 +261,8 @@ async def _record_form_result(db: AsyncSession, app: Application, job: Job, sett
 
 
 async def _execute_email(db: AsyncSession, app: Application, job: Job, match: JobMatch, settings_row: UserJobSettings,
-                         resume: Resume, resume_bytes: bytes, *, dry_run: bool, storage: StorageBackend,
-                         email_sender: EmailSender) -> str:
+                         file_name: str, file_type: str, resume_bytes: bytes, *, dry_run: bool,
+                         storage: StorageBackend, email_sender: EmailSender) -> str:
     profile = await db.scalar(select(CandidateProfile).where(CandidateProfile.user_id == app.user_id))
     integration = await db.scalar(select(EmailIntegration).where(EmailIntegration.user_id == app.user_id))
     if not job.apply_email:
@@ -258,7 +272,7 @@ async def _execute_email(db: AsyncSession, app: Application, job: Job, match: Jo
     from_addr = integration.username if integration else facts.get("email", "")
     draft = compose(to=job.apply_email, job_title=job.title, company=job.company_name, facts=facts,
                     matched_skills=list(match.matched_skills or []), from_addr=from_addr,
-                    resume_name=resume.original_filename, resume_type=resume.content_type, resume_bytes=resume_bytes)
+                    resume_name=file_name, resume_type=file_type, resume_bytes=resume_bytes)
     app.answers = [{"label": "Email to", "value": draft.to, "source": "job"},
                    {"label": "Subject", "value": draft.subject, "source": "template"},
                    {"label": "Body", "value": draft.body, "source": "verified profile"}]

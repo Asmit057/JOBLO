@@ -1,8 +1,13 @@
 # JOBLO: AI Job Searcher & Auto-Apply Platform
 
-FastAPI modular monolith that will discover jobs (India + remote), match them against your **verified** profile and
-apply automatically wherever that's permitted. The full roadmap is in the approved plan. This README covers what is
-built so far.
+JOBLO finds jobs that fit your **verified** profile (India + remote: US, UK, Germany, France), scores each one
+transparently, and applies automatically wherever that's permitted, using your original resume or a tailored one
+built only from verified facts. It then tracks every application and notifies you. A background scheduler runs the
+whole loop. An Angular dashboard at **http://localhost:8000** covers everything.
+
+**Quick start (desktop):** fill `.env` (see [Run it](#run-it-windows--powershell)), then
+`docker compose up -d db redis`, `alembic upgrade head`, build the UI once (`cd frontend; npm ci; npx ng build`) and
+run `uvicorn app.main:app`. Server and AWS deployment: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Status
 
@@ -14,10 +19,12 @@ built so far.
 | 3. Job aggregation | 14 independent connectors, India/remote market filter, cross-source dedup, discovery runs | Done |
 | 4. AI matching | Transparent weighted score, verified-skills matching, role cap, embeddings/TF-IDF, optional LLM requirement analysis, filtering & eligibility | Done |
 | 5. Settings & automation rules | AUTO/SEMI_AUTO/HYBRID decision engine, HYBRID rules, master switch, low-confidence safety rule, daily + per-company limits (timezone-aware), duplicate prevention, per-source auto-apply, readiness, queue preview | Done |
-| 6. Resume intelligence | Job-specific tailored resumes from verified facts | Skipped for now: the original resume is used unchanged |
+| 6. Resume intelligence | Job-specific tailored resumes (verified facts only, grounding check), HTML→PDF, versions, preview | Done |
 | 7. Auto-apply | Queue runner, Playwright ATS forms (CAPTCHA/login stop), email apply, assisted browser, approvals, questions, evidence, dry-run | Done |
 | 8. Tracking & notifications | Manual statuses + history, notes, stats, dashboard, in-app + grouped email notifications, daily summary, high-match alerts, inbox-based status suggestions | Done |
-| 9–10 | Angular UI, scheduler (Celery beat) & deployment | Planned |
+| 9. Dashboard | Angular 19 + Material: 11 pages (dashboard, profile, resumes, answers, preferences, jobs, applications, settings, integrations, notifications, history) | Done |
+| Scheduler | Background discovery, auto-apply, inbox scan and daily summary per user (in-process or Celery beat) | Done |
+| 10. Deployment | Multi-stage Docker image, compose (api/worker/beat/db/redis), health/readiness, S3 storage, JSON logs, CI, AWS guide | Done |
 
 ## Job discovery (Phase 3)
 
@@ -174,8 +181,45 @@ to go live.
 - **User-assisted jobs** (LinkedIn/Naukri/Indeed/Foundit, most aggregator links): `POST /jobs/{id}/apply` creates
   an `ASSISTED` application. `GET …/kit` gives copy-ready details and answers, and `POST …/mark-submitted`
   records it as `MANUAL`, kept separate from system-confirmed submissions.
-- **Resume mode:** job-specific tailoring (Phase 6) isn't built. In `JOB_SPECIFIC_RESUME` mode the original resume
-  is used unchanged, and each application says so.
+- **Resume mode:** `SAME_RESUME` sends your original file exactly as uploaded. `JOB_SPECIFIC_RESUME` sends a
+  tailored PDF (see below). If tailoring isn't possible, it falls back to the original and the application says so.
+
+## Tailored resumes (Phase 6)
+
+`POST /jobs/{id}/tailored-resume` (also done automatically in `JOB_SPECIFIC_RESUME` mode) builds a one-job resume
+**only from your verified profile**:
+
+- Skills the job asks for move to the top. Experience bullets and projects that mention the job's requirements come
+  first, and the summary leads with the matching skills. Nothing is reworded into new claims.
+- A **grounding check** (`assert_grounded`) rejects the result if any skill, employer, title or school isn't in your
+  verified profile, so a fabricated line can never ship.
+- Rendered as HTML (`GET /resumes/generated/{id}/preview`) and printed to PDF with headless Chromium
+  (`…/download`, with an integrity hash). Versions are kept. The same profile and job reuse the existing version.
+
+## Background automation (scheduler)
+
+With the API running (`SCHEDULER_MODE=inprocess`, the default) or Celery beat + worker (`SCHEDULER_MODE=celery`,
+used in Docker), every active user gets:
+
+| Task | When | What |
+|---|---|---|
+| `discovery` | every `search_interval_minutes` (your setting, default 120) | Fetch all enabled sources, dedupe, score |
+| `apply` | every `APPLY_RUN_INTERVAL_MINUTES` (60) | Run the decision engine and submit what's allowed (dry run until you switch it off) |
+| `inbox` | every `INBOX_SCAN_INTERVAL_MINUTES` (360), if an inbox is connected | Suggest status updates from employer replies |
+| `daily_summary` | once a day after `DAILY_SUMMARY_HOUR` (8, your timezone) | One summary notification/email |
+
+`GET /automation/schedule` shows the last and next run of each task. `POST /automation/schedule/{task}/run-now`
+runs one immediately. Database claims make each task run once, even with several workers. Pausing automation
+stops discovery and apply runs.
+
+## Dashboard (Phase 9)
+
+The Angular app (`frontend/`) is built into `frontend/dist` and served by the API at `/`. It provides sign-in and
+registration, a dashboard with readiness checks and today's usage, profile editing and verification, resume
+upload/parse/import/review, the Answer Bank, preferences, a job list with score breakdowns and automation decisions,
+applications with approve/answer/assist/kit actions and history, every setting, integrations (inbox, sources,
+companies), notifications and the audit history. For live-reload development: `cd frontend; npx ng serve`
+(port 4200, `/api` is proxied to 8000).
 
 ## Tracking & notifications (Phase 8)
 
@@ -193,7 +237,7 @@ to go live.
   configured, otherwise through your own email integration when `send_enabled` is on. Choose which types are
   emailed in `notification_settings`.
 - **Daily summary:** `POST /notifications/daily-summary` creates it at most once per day (your timezone). The
-  scheduler that runs this automatically comes with the background-automation phase.
+  scheduler sends it automatically each morning.
 - **Inbox tracking (read-only):** `POST /applications/inbox-scan` reads recent emails and matches company replies
   to your applications. It *suggests* a status (rejection, shortlist, interview, offer, or a receipt confirming a
   NEEDS_REVIEW submission) and never changes anything until you accept. An email is attributed only when it names
@@ -219,9 +263,16 @@ to go live.
    ```powershell
    docker compose up -d db redis
    ```
-3. Install dependencies (skip if `.venv` already exists):
+3. Install dependencies (skip if `.venv` already exists), the browser used for forms and PDFs, and build the
+   dashboard:
    ```powershell
    python -m venv .venv; .venv\Scripts\python -m pip install -r requirements-dev.txt
+   ```
+   ```powershell
+   .venv\Scripts\python -m playwright install chromium
+   ```
+   ```powershell
+   cd frontend; npm ci; npx ng build; cd ..
    ```
 4. Create the tables:
    ```powershell
@@ -231,9 +282,11 @@ to go live.
    ```powershell
    .venv\Scripts\uvicorn app.main:app --reload
    ```
-   Swagger UI: http://localhost:8000/docs. Click **Authorize** and sign in with your email and password.
+   Dashboard: http://localhost:8000. Swagger UI: http://localhost:8000/docs (click **Authorize** and sign in). The
+   background scheduler starts with the API.
 
-Alternatively, run everything in Docker: `docker compose up --build`. The container runs migrations on start.
+Alternatively, run the whole stack in Docker (`docker compose up -d --build`: api, Celery worker + beat, db,
+redis). The container runs migrations on start. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ### Tests
 ```powershell
@@ -271,6 +324,9 @@ automatically. For the resume upload requests, pick your file in the request's *
 | Applications | `POST /applications/run`, `GET /applications`, `GET /applications/{id}`, `GET …/evidence`, `POST …/approve`, `POST …/reject`, `POST …/answers`, `POST …/assist-browser`, `GET …/kit`, `POST …/mark-submitted`, `POST /jobs/{id}/apply` |
 | Tracking | `GET /dashboard`, `GET /applications/stats`, `PATCH /applications/{id}/status`, `GET …/history`, `PUT …/notes`, `POST /applications/inbox-scan`, `POST …/suggestion/accept|dismiss` |
 | Notifications | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `POST /notifications/daily-summary`, `POST /notifications/dispatch`, `POST /notifications/test-email` |
+| Tailored resumes | `POST /jobs/{id}/tailored-resume`, `GET /resumes/generated`, `GET /resumes/generated/{id}/preview`, `GET …/download` |
+| Scheduler | `GET /automation/schedule`, `POST /automation/schedule/{task}/run-now` (`discovery`, `apply`, `inbox`, `daily_summary`) |
+| Health | `GET /health` (liveness), `GET /health/ready` (database check, 503 when down) |
 | Automation | `GET /automation/preview`, `GET /settings/readiness`, `GET /settings/usage`, `GET /settings/history`; `PATCH /sources/{key}` (`auto_apply_enabled`) |
 
 ### Original resume, used as-is
@@ -334,11 +390,18 @@ Every profile item carries `source` (`MANUAL`/`RESUME`), `is_verified` and `sour
 app/
   core/          config, security (Argon2 + JWT), crypto (Fernet), dependencies, rate limiting, audit
   database/      Base + mixins, async session, models/, repositories/
-  ai_engine/     LLM provider interface (OpenAI), resume analyzer, skill dictionary
+  ai_engine/     LLM provider interface (OpenAI), resume analyzer, JD analyzer, embeddings, job matcher
   job_sources/   one connector per platform + HTTP client (retries/backoff), market filter, registry
-  jobs/          discovery runner, dedup, jobs API
-  auth/ users/ profiles/ settings/ resumes/ answers/   routers, schemas, services
+  jobs/          discovery runner, dedup, matching, jobs API
+  automation/    decision engine, limits, queue preview, schedule API
+  apply_engine/  runner, Playwright form engine, answer resolver, email apply
+  applications/ tracking/ notifications/   application lifecycle, inbox suggestions, notifications
+  resumes/       upload/storage (local or S3, encrypted), parsing, tailoring + PDF
+  scheduler/     per-user background tasks;  tasks/  Celery app (worker + beat)
+  auth/ users/ profiles/ settings/ answers/   routers, schemas, services
+frontend/        Angular 19 + Material dashboard
 alembic/         migrations (initial schema also enables pgvector)
-tests/           pytest suite (auth, profile, settings, resumes, user isolation)
+tests/           pytest suite (no real sites, emails or applications)
+docs/            DEPLOYMENT.md (desktop, Docker, AWS)
 postman/         Postman collection
 ```
