@@ -13,6 +13,7 @@ from app.database.models.jobs import (
     TrackedCompany,
     UserSourceConfig,
 )
+from app.database.models.notifications import Notification, NotificationType
 from app.database.models.profile import (
     CandidateProfile,
     CandidateSkill,
@@ -43,6 +44,8 @@ __all__ = [
     "JobPreference",
     "JobSkill",
     "JobSource",
+    "Notification",
+    "NotificationType",
     "Project",
     "Resume",
     "TrackedCompany",

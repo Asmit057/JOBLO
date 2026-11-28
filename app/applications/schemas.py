@@ -51,6 +51,11 @@ class ApplicationDetail(ApplicationOut):
     pending_questions: list[dict[str, Any]]
     confirmation_text: str | None
     has_evidence: bool
+    status_changed_at: datetime | None = None
+    interview_at: datetime | None = None
+    notes: str | None = None
+    suggested_status: str | None = Field(default=None, description="Suggested from a company reply; accept or dismiss")
+    suggestion_reason: str | None = None
     logs: list[ApplicationLogOut]
 
 
@@ -64,6 +69,7 @@ class RunResult(BaseModel):
     queued: dict[str, int]
     results: dict[str, int]
     processed: list[dict[str, Any]]
+    notifications: dict[str, Any] | None = Field(default=None, description="Result of emailing new notifications")
 
 
 class AnswerSubmission(BaseModel):

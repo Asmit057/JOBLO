@@ -46,6 +46,27 @@ class HybridRules(BaseModel):
         return list(dict.fromkeys(v))
 
 
+NotificationTypeName = Literal["DAILY_SUMMARY", "HIGH_MATCH", "APPLICATION_SUBMITTED", "APPLICATION_FAILED",
+                              "ACTION_REQUIRED", "INTERVIEW", "STATUS_UPDATE"]
+
+
+class NotificationSettings(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email_enabled: bool = True
+    email_types: list[NotificationTypeName] = Field(default_factory=lambda: [
+        "DAILY_SUMMARY", "HIGH_MATCH", "APPLICATION_SUBMITTED", "APPLICATION_FAILED", "ACTION_REQUIRED", "INTERVIEW",
+        "STATUS_UPDATE"], description="Which notifications are also emailed (all always appear in-app)")
+    high_match_threshold: int = Field(default=80, ge=0, le=100)
+    daily_summary_enabled: bool = True
+    inbox_tracking_enabled: bool = True
+
+    @field_validator("email_types")
+    @classmethod
+    def _dedupe(cls, v: list[str]) -> list[str]:
+        return list(dict.fromkeys(v))
+
+
 def _valid_timezone(value: str) -> str:
     try:
         ZoneInfo(value)
@@ -75,6 +96,7 @@ class UserJobSettingsOut(BaseModel):
     timezone: str
     hybrid_rules: HybridRules
     dry_run_mode: bool
+    notification_settings: NotificationSettings
     updated_at: datetime
 
 
@@ -99,6 +121,7 @@ class UserJobSettingsUpdate(BaseModel):
     hybrid_rules: HybridRules | None = None
     dry_run_mode: bool | None = Field(
         default=None, description="true = fill forms and screenshot them, but never click submit")
+    notification_settings: NotificationSettings | None = None
 
     @field_validator("timezone")
     @classmethod

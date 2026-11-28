@@ -45,6 +45,7 @@ from app.job_sources.location import location_matches
 from app.job_sources.registry import CONNECTOR_CLASSES, build_connector
 from app.jobs.dedup import assign_canonical, close_missing, normalize_company, upsert_job
 from app.jobs.matching import score_user_matches
+from app.notifications.service import dispatch_email, notify_high_matches
 
 log = logging.getLogger(__name__)
 FAILING_AFTER = 3
@@ -215,6 +216,9 @@ async def execute_run(
             stats = await score_user_matches(db, criteria.user_id, llm=llm, embedder=embedder, settings=settings)
             if run is not None:
                 run.matches_scored = stats["scored"]
+                await notify_high_matches(db, criteria.user_id, since=run.started_at)
+            await db.commit()
+            await dispatch_email(db, criteria.user_id)
             await db.commit()
         except Exception as exc:  # noqa: BLE001
             log.exception("Scoring after discovery failed")

@@ -69,6 +69,20 @@ DEFAULT_JOB_PREFERENCES: dict[str, Any] = {
 }
 
 
+DEFAULT_NOTIFICATION_SETTINGS: dict[str, Any] = {
+    "email_enabled": True,              # delivered only if a mailer is configured (system SMTP or your own)
+    "email_types": ["DAILY_SUMMARY", "HIGH_MATCH", "APPLICATION_SUBMITTED", "APPLICATION_FAILED",
+                    "ACTION_REQUIRED", "INTERVIEW", "STATUS_UPDATE"],
+    "high_match_threshold": 80,
+    "daily_summary_enabled": True,
+    "inbox_tracking_enabled": True,     # read company replies (read-only) and suggest status updates
+}
+
+
+def default_notification_settings() -> dict[str, Any]:
+    return {k: (list(v) if isinstance(v, list) else v) for k, v in DEFAULT_NOTIFICATION_SETTINGS.items()}
+
+
 def default_match_weights() -> dict[str, int]:
     return dict(DEFAULT_MATCH_WEIGHTS)
 

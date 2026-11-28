@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.core.crypto import EncryptedJSON
+from app.core.crypto import EncryptedJSON, EncryptedString
 from app.database.base import Base, JSONType, TimestampMixin, UUIDPrimaryKeyMixin, utcnow
 from app.database.models.enums import ApplyChannel, str_enum
 
@@ -80,6 +80,15 @@ class Application(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     error: Mapped[str | None] = mapped_column(String(2000))
+
+    # Tracking after submission (Phase 8)
+    status_changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    interview_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notes: Mapped[str | None] = mapped_column(EncryptedString())
+    # A status suggested from a company reply in your inbox; applied only when you accept it.
+    suggested_status: Mapped[str | None] = mapped_column(String(30))
+    suggestion_reason: Mapped[str | None] = mapped_column(String(1000))
+    suggestion_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ApplicationLog(UUIDPrimaryKeyMixin, Base):

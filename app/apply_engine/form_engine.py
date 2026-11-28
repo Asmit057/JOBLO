@@ -126,9 +126,9 @@ async def _score(container: Any) -> int:
         await container.locator("input, textarea, select").count()
 
 
-async def _find_form(page: Any) -> Any | None:
+async def _find_form(page: Any, wait_ms: int = 10_000) -> Any | None:
     try:  # single-page apps render their fields after load
-        await page.wait_for_selector("input:not([type=hidden]), textarea, select", timeout=10_000)
+        await page.wait_for_selector("input:not([type=hidden]), textarea, select", timeout=wait_ms)
     except Exception:  # noqa: BLE001
         pass
     forms = page.locator("form")
@@ -148,7 +148,8 @@ async def _find_form(page: Any) -> Any | None:
 
 
 async def _open_form(page: Any, steps: list[str]) -> Any | None:
-    form = await _find_form(page)
+    # Short first look: many job pages only show an "Apply" link; don't wait long for fields that aren't there.
+    form = await _find_form(page, wait_ms=3_000)
     if form is not None:
         return form
     links = page.get_by_role("link", name=APPLY_LINK_RE).or_(page.get_by_role("button", name=APPLY_LINK_RE))

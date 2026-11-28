@@ -41,6 +41,7 @@ from app.database.models.applications import (
     ConfirmationType,
 )
 from app.database.models.enums import ApplyChannel, MatchStatus, ResumeMode
+from app.notifications.service import dispatch_email, notify_application_status
 from app.resumes.storage import StorageBackend, get_storage
 
 log = logging.getLogger(__name__)
@@ -82,12 +83,16 @@ def add_log(db: AsyncSession, app: Application, event: str, message: str, level:
 
 
 async def set_status(db: AsyncSession, app: Application, status: ApplicationStatus, message: str,
-                     level: str = "INFO") -> None:
+                     level: str = "INFO", *, actor: str = "system") -> None:
+    """Change status, keep the job match in sync, log it, and notify you of system-driven changes."""
     app.status = status
+    app.status_changed_at = datetime.now(UTC)
     match = await db.get(JobMatch, app.job_match_id) if app.job_match_id else None
     if match is not None and status in MATCH_STATUS_FOR:
         match.status = MATCH_STATUS_FOR[status]
-    add_log(db, app, f"status.{status.value.lower()}", message, level)
+    add_log(db, app, f"status.{status.value.lower()}", message, level, details={"actor": actor})
+    if actor == "system":
+        await notify_application_status(db, app, status, message)
 
 
 def new_application(user_id: uuid.UUID, job: Job, match: JobMatch, status: ApplicationStatus,
@@ -322,6 +327,8 @@ async def assist_one(session_factory: async_sessionmaker[AsyncSession], app_id: 
             add_log(db, app, "assist.end", result.message, "WARNING")
             outcome = "not_confirmed"
         await db.commit()
+        await dispatch_email(db, app.user_id)
+        await db.commit()
         return outcome
 
 
@@ -380,4 +387,8 @@ async def run_queue(
                                   "outcome": outcome, "status": app.status})
                 if outcome in ("paused", "limit_reached"):
                     break
-        return {"dry_run": effective_dry, "queued": created, "results": results, "processed": processed}
+        async with session_factory() as db:
+            emailed = await dispatch_email(db, user_id)
+            await db.commit()
+        return {"dry_run": effective_dry, "queued": created, "results": results, "processed": processed,
+                "notifications": emailed}

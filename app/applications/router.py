@@ -78,6 +78,8 @@ async def _detail(db: AsyncSession, app: Application) -> ApplicationDetail:
         resume_note=app.resume_note, decision=app.decision, answers=app.answers,
         pending_questions=app.pending_questions,
         confirmation_text=app.confirmation_text, has_evidence=app.evidence_key is not None,
+        status_changed_at=app.status_changed_at, interview_at=app.interview_at, notes=app.notes,
+        suggested_status=app.suggested_status, suggestion_reason=app.suggestion_reason,
         logs=[ApplicationLogOut.model_validate(entry) for entry in logs],
     )
 
@@ -114,6 +116,7 @@ async def list_applications(
     mode: ApplicationMode | None = None,
     company: str | None = Query(None, max_length=200),
     role: str | None = Query(None, max_length=200),
+    location: str | None = Query(None, max_length=200),
     source: str | None = Query(None, max_length=50),
     date_from: date | None = None,
     date_to: date | None = None,
@@ -134,6 +137,9 @@ async def list_applications(
         stmt = stmt.where(func.lower(Application.job_title).like(f"%{role.lower()}%"))
     if source:
         stmt = stmt.where(Application.source_key == source)
+    if location:
+        stmt = stmt.join(Job, Job.id == Application.job_id).where(
+            func.lower(Job.location).like(f"%{location.lower()}%"))
     if date_from:
         stmt = stmt.where(Application.created_at >= datetime.combine(date_from, time.min, UTC))
     if date_to:
@@ -171,7 +177,7 @@ async def approve(app_id: uuid.UUID, user: CurrentUser, db: DBSession, session_f
     if app.status not in (ApplicationStatus.PENDING_APPROVAL, ApplicationStatus.APPLICATION_FAILED):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Cannot approve an application that is {app.status}")
     app.mode = ApplicationMode.APPROVED
-    await runner.set_status(db, app, ApplicationStatus.READY_TO_APPLY, "Approved by you")
+    await runner.set_status(db, app, ApplicationStatus.READY_TO_APPLY, "Approved by you", actor="user")
     record_audit(db, action="applications.approve", user_id=user.id, entity_type="application", entity_id=app.id,
                  request=request)
     await db.commit()
@@ -186,7 +192,7 @@ async def reject(app_id: uuid.UUID, user: CurrentUser, db: DBSession, request: R
     app = await _get_app(db, user.id, app_id)
     if app.status in (ApplicationStatus.APPLIED, ApplicationStatus.SUBMITTING):
         raise HTTPException(status.HTTP_409_CONFLICT, "This application was already submitted")
-    await runner.set_status(db, app, ApplicationStatus.CANCELLED, "Rejected by you")
+    await runner.set_status(db, app, ApplicationStatus.CANCELLED, "Rejected by you", actor="user")
     record_audit(db, action="applications.reject", user_id=user.id, entity_type="application", entity_id=app.id,
                  request=request)
     await db.commit()
@@ -221,7 +227,7 @@ async def answer(app_id: uuid.UUID, payload: AnswerSubmission, user: CurrentUser
             entry.answer, entry.is_verified = value, True
     app.pending_questions = []
     await runner.set_status(db, app, ApplicationStatus.READY_TO_APPLY,
-                            f"You answered {len(payload.answers)} question(s); ready to retry")
+                            f"You answered {len(payload.answers)} question(s); ready to retry", actor="user")
     record_audit(db, action="applications.answer", user_id=user.id, entity_type="application", entity_id=app.id,
                  details={"questions": len(payload.answers)}, request=request)
     await db.commit()
@@ -264,7 +270,7 @@ async def assist_browser(app_id: uuid.UUID, user: CurrentUser, db: DBSession, se
                           ApplicationStatus.APPLICATION_FAILED):
         raise HTTPException(status.HTTP_409_CONFLICT, f"Not available for a {app.status} application")
     if app.status != ApplicationStatus.ASSISTED:
-        await runner.set_status(db, app, ApplicationStatus.ASSISTED, "Switched to assisted mode by you")
+        await runner.set_status(db, app, ApplicationStatus.ASSISTED, "Switched to assisted mode by you", actor="user")
     record_audit(db, action="applications.assist_browser", user_id=user.id, entity_type="application",
                  entity_id=app.id, request=request)
     await db.commit()
@@ -290,7 +296,7 @@ async def mark_submitted(app_id: uuid.UUID, user: CurrentUser, db: DBSession, re
     app.confirmation_type = ConfirmationType.MANUAL
     app.confirmation_text = f"Reported as submitted by you on {datetime.now(UTC):%Y-%m-%d %H:%M} UTC"
     app.submitted_at = app.submitted_at or datetime.now(UTC)
-    await runner.set_status(db, app, ApplicationStatus.APPLIED, "You confirmed you submitted it")
+    await runner.set_status(db, app, ApplicationStatus.APPLIED, "You confirmed you submitted it", actor="user")
     record_audit(db, action="applications.mark_submitted", user_id=user.id, entity_type="application",
                  entity_id=app.id, request=request)
     await db.commit()
@@ -320,7 +326,8 @@ async def apply_to_job(job_id: uuid.UUID, payload: ApplyRequest, user: CurrentUs
                                  ApplicationMode.ASSISTED if assisted else ApplicationMode.APPROVED, decision.as_dict())
     db.add(app)
     await db.flush()
-    await runner.set_status(db, app, app.status, decision.reasons[0] if assisted else "You chose to apply")
+    await runner.set_status(db, app, app.status, decision.reasons[0] if assisted else "You chose to apply",
+                            actor="user")
     record_audit(db, action="applications.create", user_id=user.id, entity_type="application", entity_id=app.id,
                  details={"assisted": assisted}, request=request)
     await db.commit()

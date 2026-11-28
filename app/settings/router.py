@@ -11,7 +11,12 @@ from app.core.audit import record_audit
 from app.core.dependencies import CurrentUser, DBSession
 from app.database.models import JobPreference, UserJobSettings
 from app.jobs.matching import recompute_totals, refresh_eligibility
-from app.settings.defaults import DEFAULT_USER_JOB_SETTINGS, default_hybrid_rules, default_match_weights
+from app.settings.defaults import (
+    DEFAULT_USER_JOB_SETTINGS,
+    default_hybrid_rules,
+    default_match_weights,
+    default_notification_settings,
+)
 from app.settings.schemas import (
     JobPreferenceOut,
     JobPreferenceUpdate,
@@ -91,6 +96,7 @@ async def reset_settings(user: CurrentUser, db: DBSession, request: Request) -> 
         setattr(row, key, value)
     row.match_weights = default_match_weights()
     row.hybrid_rules = default_hybrid_rules()
+    row.notification_settings = default_notification_settings()
     await _apply_match_settings(db, row, {"match_weights", "minimum_match_score", "job_filtering_enabled"})
     return await _save(db, row, user.id, "settings.reset", {}, request)
 

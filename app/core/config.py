@@ -73,6 +73,14 @@ class Settings(BaseSettings):
     APPLY_ALLOW_ASSISTED_BROWSER: bool = True
     APPLY_ASSIST_WAIT_MINUTES: float = Field(default=15, gt=0, le=120)
 
+    # Notifications by email: a system SMTP account if set; otherwise your own email integration (if sending is on).
+    NOTIFY_SMTP_HOST: str | None = None
+    NOTIFY_SMTP_PORT: int = 465
+    NOTIFY_SMTP_SECURITY: str = "SSL"
+    NOTIFY_SMTP_USERNAME: str | None = None
+    NOTIFY_SMTP_PASSWORD: str | None = None
+    NOTIFY_FROM_ADDRESS: str | None = None
+
     @field_validator("FIELD_ENCRYPTION_KEY")
     @classmethod
     def _valid_fernet_key(cls, value: str) -> str:

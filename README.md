@@ -16,7 +16,8 @@ built so far.
 | 5. Settings & automation rules | AUTO/SEMI_AUTO/HYBRID decision engine, HYBRID rules, master switch, low-confidence safety rule, daily + per-company limits (timezone-aware), duplicate prevention, per-source auto-apply, readiness, queue preview | Done |
 | 6. Resume intelligence | Job-specific tailored resumes from verified facts | Skipped for now: the original resume is used unchanged |
 | 7. Auto-apply | Queue runner, Playwright ATS forms (CAPTCHA/login stop), email apply, assisted browser, approvals, questions, evidence, dry-run | Done |
-| 8–10 | Tracking statuses & notifications, Angular UI, deployment | Planned |
+| 8. Tracking & notifications | Manual statuses + history, notes, stats, dashboard, in-app + grouped email notifications, daily summary, high-match alerts, inbox-based status suggestions | Done |
+| 9–10 | Angular UI, scheduler (Celery beat) & deployment | Planned |
 
 ## Job discovery (Phase 3)
 
@@ -176,6 +177,29 @@ to go live.
 - **Resume mode:** job-specific tailoring (Phase 6) isn't built. In `JOB_SPECIFIC_RESUME` mode the original resume
   is used unchanged, and each application says so.
 
+## Tracking & notifications (Phase 8)
+
+- **Statuses after submission:** `PATCH /applications/{id}/status` sets SHORTLISTED, INTERVIEW_SCHEDULED (with
+  `interview_at`), REJECTED or OFFER_RECEIVED, with an optional note. `GET …/history` shows the timeline, and who
+  made each change (you or the system).
+- **Dashboard** (`GET /dashboard`): jobs discovered, jobs matching your preferences, jobs above threshold,
+  applications submitted, pending, failures, interviews, offers, plus today's usage and unread notifications.
+  `GET /applications/stats` adds a per-status breakdown, confirmed-by-system vs reported-by-you, sources and
+  response rate.
+- **Notifications** are always in-app, and also emailed as **one grouped message per batch** (after a discovery
+  run, an auto-apply run, an inbox scan or the daily summary). They cover high-match jobs, applications
+  submitted or failed, actions waiting on you (approval, answers, CAPTCHA/assisted, review), interviews and status
+  suggestions. Emails go only to your account email. They are sent through a system mailer (`NOTIFY_SMTP_*`) if
+  configured, otherwise through your own email integration when `send_enabled` is on. Choose which types are
+  emailed in `notification_settings`.
+- **Daily summary:** `POST /notifications/daily-summary` creates it at most once per day (your timezone). The
+  scheduler that runs this automatically comes with the background-automation phase.
+- **Inbox tracking (read-only):** `POST /applications/inbox-scan` reads recent emails and matches company replies
+  to your applications. It *suggests* a status (rejection, shortlist, interview, offer, or a receipt confirming a
+  NEEDS_REVIEW submission) and never changes anything until you accept. An email is attributed only when it names
+  the role or you have exactly one open application at that company. Email content is untrusted:
+  pattern-matched, never followed.
+
 ## Run it (Windows / PowerShell)
 
 1. Create your `.env`:
@@ -245,6 +269,8 @@ automatically. For the resume upload requests, pick your file in the request's *
 | Jobs | `POST /jobs/discover`, `GET /jobs/runs`, `GET /jobs/runs/{id}`, `GET /jobs`, `GET /jobs/{id}`, `PATCH /jobs/{id}/status` |
 | Matching | `GET /jobs/stats`, `POST /jobs/rescore`, `POST /jobs/{id}/rescore`; `GET /jobs?sort=score&min_score=&eligible=` |
 | Applications | `POST /applications/run`, `GET /applications`, `GET /applications/{id}`, `GET …/evidence`, `POST …/approve`, `POST …/reject`, `POST …/answers`, `POST …/assist-browser`, `GET …/kit`, `POST …/mark-submitted`, `POST /jobs/{id}/apply` |
+| Tracking | `GET /dashboard`, `GET /applications/stats`, `PATCH /applications/{id}/status`, `GET …/history`, `PUT …/notes`, `POST /applications/inbox-scan`, `POST …/suggestion/accept|dismiss` |
+| Notifications | `GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/{id}/read`, `POST /notifications/read-all`, `POST /notifications/daily-summary`, `POST /notifications/dispatch`, `POST /notifications/test-email` |
 | Automation | `GET /automation/preview`, `GET /settings/readiness`, `GET /settings/usage`, `GET /settings/history`; `PATCH /sources/{key}` (`auto_apply_enabled`) |
 
 ### Original resume, used as-is

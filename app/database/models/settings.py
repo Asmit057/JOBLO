@@ -29,6 +29,7 @@ from app.settings.defaults import (
 from app.settings.defaults import (
     default_hybrid_rules,
     default_match_weights,
+    default_notification_settings,
 )
 
 
@@ -121,6 +122,14 @@ class UserJobSettings(UUIDPrimaryKeyMixin, TimestampMixin, Base):
                                           nullable=False)
     dry_run_mode: Mapped[bool] = mapped_column(Boolean, default=S["dry_run_mode"], server_default=true(),
                                                nullable=False)
+    notification_settings: Mapped[dict[str, Any]] = mapped_column(
+        JSONType, default=default_notification_settings,
+        server_default=text('\'{"email_enabled": true, "email_types": ["DAILY_SUMMARY", "HIGH_MATCH", '
+                            '"APPLICATION_SUBMITTED", "APPLICATION_FAILED", "ACTION_REQUIRED", "INTERVIEW", '
+                            '"STATUS_UPDATE"], "high_match_threshold": 80, "daily_summary_enabled": true, '
+                            '"inbox_tracking_enabled": true}\''),
+        nullable=False,
+    )
     hybrid_rules: Mapped[dict[str, Any]] = mapped_column(
         JSONType, default=default_hybrid_rules,
         server_default=text('\'{"min_confidence": "MEDIUM", "approval_channels": [], "approval_companies": [], '
