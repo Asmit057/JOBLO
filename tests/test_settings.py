@@ -8,7 +8,7 @@ async def test_initial_settings_match_spec(client: AsyncClient, auth_headers: di
     assert s["job_filtering_enabled"] is False
     assert s["minimum_match_score"] == 60
     assert s["daily_limit_enabled"] is True
-    assert s["daily_application_limit"] == 15
+    assert s["daily_application_limit"] == 50
     assert s["approval_mode"] == "AUTO"
     assert s["duplicate_prevention"] is True
     assert s["resume_mode"] == "JOB_SPECIFIC_RESUME"
@@ -48,7 +48,7 @@ async def test_disable_daily_limit_keeps_value_and_switch_modes(
                            json={"daily_limit_enabled": False, "approval_mode": "HYBRID",
                                  "hybrid_auto_apply_min_score": 85, "resume_mode": "SAME_RESUME"})
     s = r.json()
-    assert s["daily_limit_enabled"] is False and s["daily_application_limit"] == 15
+    assert s["daily_limit_enabled"] is False and s["daily_application_limit"] == 50
     assert s["approval_mode"] == "HYBRID" and s["hybrid_auto_apply_min_score"] == 85
     assert s["resume_mode"] == "SAME_RESUME"
 

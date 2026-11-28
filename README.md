@@ -348,7 +348,7 @@ automatically. For the resume upload requests, pick your file in the request's *
 |---|---|
 | `job_filtering_enabled` | `false` |
 | `minimum_match_score` | `60` |
-| `daily_limit_enabled` / `daily_application_limit` | `true` / `15` |
+| `daily_limit_enabled` / `daily_application_limit` | `true` / `50` |
 | `approval_mode` | `AUTO` (`SEMI_AUTO`, `HYBRID` + `hybrid_auto_apply_min_score` = 80) |
 | `duplicate_prevention` / `duplicate_window_days` | `true` / `90` |
 | `resume_mode` | `JOB_SPECIFIC_RESUME` (or `SAME_RESUME`) |

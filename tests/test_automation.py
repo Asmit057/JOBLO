@@ -234,7 +234,7 @@ async def test_previous_applications_block_duplicates(client: AsyncClient, auth_
 
 async def test_usage_counters_and_timezone(client: AsyncClient, auth_headers: dict[str, str], session_factory) -> None:  # noqa: ANN001
     u = (await client.get(f"{API}/settings/usage", headers=auth_headers)).json()
-    assert u["submitted_today"] == 0 and u["remaining"] == 15 and u["timezone"] == "Asia/Kolkata"
+    assert u["submitted_today"] == 0 and u["remaining"] == 50 and u["timezone"] == "Asia/Kolkata"
     me = (await client.get(f"{API}/users/me", headers=auth_headers)).json()
     async with session_factory() as s:
         row = await s.scalar(select(UserJobSettings).where(UserJobSettings.user_id == uuid.UUID(me["id"])))
@@ -242,7 +242,7 @@ async def test_usage_counters_and_timezone(client: AsyncClient, auth_headers: di
         await record_submission(s, row, "GitLab", automatic=False)
         await s.commit()
     u = (await client.get(f"{API}/settings/usage", headers=auth_headers)).json()
-    assert (u["submitted_today"], u["automatic_today"], u["approved_today"], u["remaining"]) == (2, 1, 1, 13)
+    assert (u["submitted_today"], u["automatic_today"], u["approved_today"], u["remaining"]) == (2, 1, 1, 48)
     assert u["per_company_today"] == {"gitlab": 2}
 
     await client.patch(f"{API}/settings", headers=auth_headers, json={"daily_limit_enabled": False})

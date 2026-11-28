@@ -23,7 +23,7 @@ DEFAULT_USER_JOB_SETTINGS: dict[str, Any] = {
     "job_filtering_enabled": False,
     "minimum_match_score": 60,
     "daily_limit_enabled": True,
-    "daily_application_limit": 15,
+    "daily_application_limit": 50,
     "approval_mode": ApprovalMode.AUTO,
     "hybrid_auto_apply_min_score": 80,
     "duplicate_prevention": True,
