@@ -9,3 +9,7 @@ storage/
 node_modules/
 frontend/dist/
 frontend/.angular/
+
+# Personal files that are not part of LOJOB
+*.pdf
+!frontend/**/*.pdf
